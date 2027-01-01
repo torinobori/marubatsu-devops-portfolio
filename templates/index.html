@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>〇×ゲーム</title>
+    <style>
+        body { font-family: sans-serif; text-align: center; margin-top: 20px; }
+        .setup-box { background: #f4f4f4; padding: 15px; display: inline-block; border-radius: 8px; }
+        .board { display: grid; grid-template-columns: repeat(3, 80px); gap: 5px; justify-content: center; margin: 20px auto; }
+        .cell { width: 80px; height: 80px; font-size: 32px; cursor: pointer; }
+        table { margin: 20px auto; border-collapse: collapse; min-width: 400px; }
+        th, td { border: 1px solid #ccc; padding: 8px 12px; }
+        th { background-color: #eee; }
+    </style>
+</head>
+<body>
+    <h1>〇×ゲーム</h1>
+
+    <!-- 対戦設定フォーム -->
+    <div class="setup-box">
+        <form action="/start" method="post">
+            <label>対戦相手:
+                <select name="mode">
+                    <option value="cpu" {% if game.player[1] == 'Computer' %}selected{% endif %}>2: Computer</option>
+                    <option value="pvp" {% if game.player[1] != 'Computer' %}selected{% endif %}>1: お友達</option>
+                </select>
+            </label>
+            <input type="text" name="player_0" placeholder="○の名前(あなた)" value="{{ game.player[0] }}">
+            <input type="text" name="player_1" placeholder="×の名前(お友達用)" value="{% if game.player[1] != 'Computer' %}{{ game.player[1] }}{% endif %}">
+            <button type="submit">新規ゲーム開始</button>
+        </form>
+    </div>
+
+    <!-- 現在のステータス表示 -->
+    <h3>
+        {% if game.result %}
+            結果: {{ game.result }} （{{ game.player[0] }} vs {{ game.player[1] }}）
+        {% else %}
+            現在の手番: 「{{ game.mark[game.turn] }}」 {{ game.player[game.turn] }}
+        {% endif %}
+    </h3>
+
+    <!-- 3x3 盤面 -->
+    <div class="board">
+        {% for x in range(3) %}
+            {% for y in range(3) %}
+            <form action="/move/{{ x }}/{{ y }}" method="post">
+                <button type="submit" class="cell" {% if game.matrix[x][y] != '__' or game.result %}disabled{% endif %}>
+                    {{ '' if game.matrix[x][y] == '__' else game.matrix[x][y] }}
+                </button>
+            </form>
+            {% endfor %}
+        {% endfor %}
+    </div>
+
+    <!-- 直近5件の戦績 -->
+    <h2>直近5件の戦績（勝ち:3点 / 引分:1点 / 負け:0点）</h2>
+    <table>
+        <tr><th>No</th><th>○ プレーヤー</th><th>スコア</th><th>× プレーヤー</th><th>スコア</th></tr>
+        {% for p in recent_games %}
+        <tr>
+            <td>{{ p.id }}</td>
+            <td>{{ p.my_name }}</td>
+            <td>{{ p.my_name_score }}</td>
+            <td>{{ p.opponent }}</td>
+            <td>{{ p.opponent_score }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+</body>
+</html>
+
