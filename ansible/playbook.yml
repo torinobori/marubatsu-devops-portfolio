@@ -1,0 +1,63 @@
+---
+- name: Configure EC2 and Deploy Marubatsu Docker Container
+  hosts: webservers
+  become: yes
+  vars:
+    app_dir: /home/ec2-user/marubatsu-devops-portfolio
+    data_dir: /home/ec2-user/marubatsu-data
+    image_name: marubatsu-game
+    container_name: marubatsu-prod
+
+  tasks:
+    # 1. Git と Docker パッケージのインストール
+    - name: Install required packages (git, docker)
+      dnf:
+        name:
+          - git
+          - docker
+        state: present
+
+    # 2. Docker サービスの起動と自動起動の有効化
+    - name: Start and enable Docker service
+      service:
+        name: docker
+        state: started
+        enabled: yes
+
+    # 3. ec2-user を docker グループに追加
+    - name: Add ec2-user to docker group
+      user:
+        name: ec2-user
+        groups: docker
+        append: yes
+
+    # 4. SQLite データ永続化用のホストディレクトリ作成
+    - name: Create persistent data directory on host
+      file:
+        path: "{{ data_dir }}"
+        state: directory
+        owner: ec2-user
+        group: ec2-user
+        mode: '0755'
+
+    # 5. Docker イメージのビルド
+    - name: Build Docker image from repository
+      command: docker build -t {{ image_name }} .
+      args:
+        chdir: "{{ app_dir }}"
+
+    # 6. 既存の古いコンテナがあれば停止・削除（初回起動時もエラーにしない）
+    - name: Stop and remove existing container if running
+      shell: |
+        docker stop {{ container_name }} || true
+        docker rm {{ container_name }} || true
+
+    # 7. 新しい Docker コンテナの起動（ポート80:5000 / ボリュームマウント付き）
+    - name: Run new Marubatsu Docker container
+      command: >
+        docker run -d
+        -p 80:5000
+        --restart always
+        -v {{ data_dir }}:/app/data
+        --name {{ container_name }}
+        {{ image_name }}

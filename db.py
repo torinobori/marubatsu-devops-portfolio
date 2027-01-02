@@ -1,5 +1,9 @@
+import os
 import sqlalchemy
 import sqlalchemy.orm
+
+# dataフォルダがなければ自動作成する
+os.makedirs('data', exist_ok=True)
 
 Base = sqlalchemy.orm.declarative_base()
 
@@ -15,8 +19,8 @@ class Person(Base):
   opponent_score = sqlalchemy.Column(sqlalchemy.Integer)
 
 
-# SQLiteの接続設定（コンテナ内でもカレントディレクトリに作成）
-engine = sqlalchemy.create_engine('sqlite:///circle_cross_game.db')
+# 保存先を data/circle_cross_game.db に変更
+engine = sqlalchemy.create_engine('sqlite:///data/circle_cross_game.db')
 Base.metadata.create_all(engine)
 Session = sqlalchemy.orm.sessionmaker(bind=engine)
 
